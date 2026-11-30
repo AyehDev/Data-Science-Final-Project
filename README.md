@@ -7,12 +7,25 @@ See the [November 9 progress update](workflow%20scope/progress-update-2026-11-09
 
 ## Setup
 
-Use Windows PowerShell from the project root. Install Python 3 first, then create and activate a project-local virtual environment:
+Use Python 3.12 or a compatible supported release. From the project root, create and activate a project-local virtual environment.
+
+### Windows PowerShell
 
 ```powershell
 py --version
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m ipykernel install --user --name data-science-final-project --display-name "Python (Data Science Final Project)"
+```
+
+### macOS/Linux
+
+```bash
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m ipykernel install --user --name data-science-final-project --display-name "Python (Data Science Final Project)"

@@ -1,0 +1,18 @@
+{
+  "rows": 284807,
+  "columns": 31,
+  "missing_values": 0,
+  "duplicate_rows": 1081,
+  "class_counts": {
+    "0": 284315,
+    "1": 492
+  },
+  "fraud_fraction": 0.001727485630620034,
+  "expected_columns_present": true,
+  "split_rows": {
+    "train": 199364,
+    "validation": 42721,
+    "test": 42722
+  },
+  "random_seed": 42
+}
