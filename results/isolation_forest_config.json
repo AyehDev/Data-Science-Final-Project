@@ -33,5 +33,8 @@
     "Amount"
   ],
   "random_seed": 42,
-  "validation_f1": 0.24175824175775923
+  "validation_f1": 0.24175824175775923,
+  "validation_average_precision": 0.11357719401351385,
+  "validation_roc_auc": 0.9437541628668789,
+  "training_seconds": 2.5817920000990853
 }

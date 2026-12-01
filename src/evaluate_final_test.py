@@ -13,6 +13,7 @@ from sklearn.metrics import (
     f1_score,
     precision_score,
     recall_score,
+    roc_auc_score,
 )
 from torch import nn
 
@@ -41,17 +42,22 @@ class Autoencoder(nn.Module):
         return self.network(values)
 
 
-def evaluate_scores(y_true, scores, threshold, scoring_seconds):
+def evaluate_scores(y_true, scores, threshold, scoring_seconds, training_seconds=None):
     predictions = (scores >= threshold).astype(int)
     tn, fp, fn, tp = confusion_matrix(
         y_true, predictions, labels=[0, 1]
     ).ravel()
-    return {
+    result = {
         "threshold": float(threshold),
         "precision": float(precision_score(y_true, predictions, zero_division=0)),
         "recall": float(recall_score(y_true, predictions, zero_division=0)),
         "f1": float(f1_score(y_true, predictions, zero_division=0)),
         "average_precision": float(average_precision_score(y_true, scores)),
+        # ROC-AUC is reported as a secondary metric per the project proposal
+        # (section 6.9); PR-AUC (average_precision) is the primary rare-event
+        # ranking metric because ROC-AUC is optimistic under extreme
+        # class imbalance.
+        "roc_auc": float(roc_auc_score(y_true, scores)),
         "accuracy": float(accuracy_score(y_true, predictions)),
         "false_positive_rate": float(fp / (fp + tn)) if (fp + tn) else 0.0,
         "false_positive_count": int(fp),
@@ -61,6 +67,14 @@ def evaluate_scores(y_true, scores, threshold, scoring_seconds):
         "true_positives": int(tp),
         "test_scoring_seconds": float(scoring_seconds),
     }
+    # Z-score, IQR, and the hybrid combination have no separate "training" step
+    # beyond the near-instant reference-statistic computation in notebook 02,
+    # so training_seconds is omitted for them rather than reported as zero.
+    # Isolation Forest, Random Forest, and the autoencoder pass their recorded
+    # fit time from their saved config files.
+    if training_seconds is not None:
+        result["training_seconds"] = float(training_seconds)
+    return result
 
 
 def reconstruction_scores(model, values):
@@ -75,9 +89,23 @@ def reconstruction_scores(model, values):
 
 
 def percentile_from_reference(test_scores, reference_scores):
+    """Map new scores to percentiles of a fixed validation-split reference.
+
+    Notebook 06 normalizes the validation scores against themselves using
+    pandas' ``rank(method="average", pct=True)``, which breaks ties by
+    averaging the tied ranks. Using only ``searchsorted(..., side="right")``
+    here (equivalent to scipy's ``percentileofscore(kind="weak")``) applies a
+    different, right-biased convention to test scores, which shifted 5 test
+    transactions' hybrid scores across the frozen validation threshold.
+    Averaging the "strictly less" and "less-or-equal" counts below matches
+    scipy's ``percentileofscore(kind="mean")`` and is the standard way to
+    score new points against a fixed reference sample using the same
+    tie-averaging convention as the reference's own ranking.
+    """
     reference_scores = np.asarray(reference_scores)
-    ranks = np.searchsorted(reference_scores, test_scores, side="right")
-    return ranks.astype(np.float64) / len(reference_scores)
+    less_count = np.searchsorted(reference_scores, test_scores, side="left")
+    less_or_equal_count = np.searchsorted(reference_scores, test_scores, side="right")
+    return (less_count + less_or_equal_count) / (2.0 * len(reference_scores))
 
 
 def main():
@@ -176,6 +204,7 @@ def main():
         isolation_scores,
         isolation_config["threshold"],
         isolation_seconds,
+        training_seconds=isolation_config.get("training_seconds"),
     )
 
     random_forest = joblib.load(RESULTS_DIR / "random_forest.joblib")
@@ -188,6 +217,7 @@ def main():
         random_forest_scores,
         random_forest_config["validation_metrics"]["threshold"],
         random_forest_seconds,
+        training_seconds=random_forest_config["validation_metrics"].get("training_seconds"),
     )
 
     scaler = joblib.load(RESULTS_DIR / "autoencoder_scaler.joblib")
@@ -208,6 +238,7 @@ def main():
         autoencoder_scores,
         autoencoder_config["validation_metrics"]["threshold"],
         autoencoder_seconds,
+        training_seconds=autoencoder_config.get("training_seconds"),
     )
 
     with np.load(RESULTS_DIR / "hybrid_rank_reference.npz") as ranks:
