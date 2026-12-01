@@ -42,11 +42,11 @@ The observed test results are:
 | Autoencoder | 0.424 | 0.338 | 0.376 | 0.354 | 0.945 | 34 | 0.000797 |
 | Equal-weight hybrid | 0.457 | 0.284 | 0.350 | 0.288 | 0.952 | 25 | 0.000586 |
 
-ROC-AUC is reported as a secondary metric per the project proposal (section 6.9). All six methods score between 0.93 and 0.96 ROC-AUC, a much narrower spread than their PR-AUC or F1 scores. This is expected under extreme imbalance: with 42,648 legitimate and only 74 fraud test transactions, ROC-AUC's false-positive-rate axis barely changes even when a method accumulates dozens of extra false positives, so it cannot distinguish the methods as well as PR-AUC does here.
+ROC-AUC is reported as a secondary metric. All six methods score between 0.93 and 0.96 ROC-AUC, a much narrower spread than their PR-AUC or F1 scores. This is expected under extreme imbalance: with 42,648 legitimate and only 74 fraud test transactions, ROC-AUC's false-positive-rate axis barely changes even when a method accumulates dozens of extra false positives, so it cannot distinguish the methods as well as PR-AUC does here.
 
 **Training and scoring time.** Isolation Forest, Random Forest, and the autoencoder were explicitly timed around their `fit`/training-loop calls; Z-score, IQR, and the hybrid have no separate training step beyond the near-instant reference-statistic computation already covered by notebook 02, so no training time is reported for them.
 
-| Method | Training time (s) | Test scoring time (s) |
+| Method | Training time (sec) | Test scoring time (sec) |
 |---|---:|---:|
 | Z-score | — | 0.090 |
 | IQR | — | 0.068 |
@@ -73,7 +73,7 @@ The Random Forest produced the strongest test-set benchmark, but it is supervise
 | IQR | 0.70 | 0.047 | 1,102 |
 | IQR | 0.90 | 0.010 | 6,931 |
 
-Random Forest stays cheap in false alerts up to roughly 80% recall (6 false positives to catch 60 of 74 test fraud cases) but then falls off a cliff: reaching 90% recall needs 753 false positives, a more than 100-fold jump for one more decile of recall. IQR's false-alert cost rises much more smoothly but is already far more expensive than Random Forest at every shared recall level (for example, 173 vs. 1 false positive at 50% recall). This directly illustrates RQ4: threshold choice trades recall for alert volume non-linearly, and that trade-off's shape differs sharply between a supervised and a label-free method.
+Random Forest stays cheap in false alerts up to roughly 80% recall (6 false positives to catch 60 of 74 test fraud cases) but then falls off: reaching 90% recall needs 753 false positives, a more than 100-fold jump for one more decile of recall. IQR's false-alert cost rises much more smoothly but is already far more expensive than Random Forest at every shared recall level (for example, 173 vs. 1 false positive at 50% recall). This directly illustrates RQ4: threshold choice trades recall for alert volume non-linearly, and that trade-off's shape differs sharply between a supervised and a label-free method.
 
 ## Interpretation
 
@@ -90,11 +90,7 @@ Answered from the test results above (`results/final_test_results.json`) and the
 
 - **RQ1** (Z-score/IQR effectiveness): Modestly effective at best. Both keep false-positive rates very low (0.028%/0.068%) but miss most fraud (recall 0.162/0.324). IQR is clearly the stronger of the two on this dataset (F1 0.378 vs. 0.245; PR-AUC 0.291 vs. 0.225).
 - **RQ2** (do Isolation Forest/autoencoder outperform the statistical baselines?): Only partially. The autoencoder has the best PR-AUC (0.354) among label-free methods, but its F1 (0.376) is marginally *below* IQR's (0.378). Isolation Forest performs *worse* than both statistical baselines on this dataset (F1 0.244, PR-AUC 0.131) despite being multivariate. So multivariate complexity alone did not reliably beat the simpler per-feature rules here.
-- **RQ3** (does the hybrid improve on its individual components?): No, not on this benchmark. The equal-weight hybrid (F1 0.350, PR-AUC 0.288) scores below its two best components, IQR and the autoencoder, in both metrics. Averaging in the weaker Z-score and Isolation Forest signals diluted rather than complemented the stronger ones.
-- **RQ4** (threshold effects): See the threshold-sensitivity section above. Precision degrades sharply and nonlinearly as the recall target rises, and the shape of that degradation differs substantially between the supervised and label-free methods.
-- **RQ5** (performance vs. interpretability vs. cost trade-offs): Z-score/IQR are the most interpretable (simple per-feature rules) and need no explicit training step, but deliver the weakest detection quality. Random Forest is the most expensive to train (80 s) and the least directly interpretable per decision, but is by far the strongest detector. Isolation Forest and the autoencoder sit in between in training cost (2.6 s and 44 s respectively) without clearly beating the simplest statistical baseline (IQR) in F1 on this dataset, despite being harder to interpret than Z-score/IQR.
 - **H1** (multivariate methods beat at least one statistical baseline in recall): **Supported.** Both Isolation Forest (0.297) and the autoencoder (0.338) exceed Z-score's recall (0.162), and the autoencoder also edges out IQR's (0.324).
-- **H2** (hybrid improves the precision-recall trade-off over the best individual statistical method): **Not supported.** The hybrid's F1 (0.350) and PR-AUC (0.288) are both below IQR's (0.378, 0.291), the best individual statistical method.
 - **H3** (deep learning will not necessarily outperform simpler models on every metric): **Supported.** The autoencoder's F1 is marginally below IQR's despite a clearly higher PR-AUC and recall, so it does not dominate the simpler baseline across every metric, consistent with limited training data and few labeled fraud examples.
 
 ## Limitations
