@@ -6,9 +6,11 @@ See the [project plan](workflow%20scope/plan.md) and [step-by-step guide](workfl
 
 ## Setup
 
-From the project root in Windows PowerShell:
+Run these commands from the project root. Python 3.12 is a practical choice; `requirements.txt` pins the package versions.
 
-1. Install Python and create a virtual environment. Python 3.12 is a practical choice; the current dependency versions are not pinned.
+1. Install Python and create a virtual environment.
+
+   **Windows (PowerShell):**
 
    ```powershell
    py -3.12 --version
@@ -20,6 +22,21 @@ From the project root in Windows PowerShell:
    ```
 
    If activation is blocked by PowerShell policy, follow your institution's guidance. Alternatively, run the commands using `.\.venv\Scripts\python.exe` instead of activating the environment.
+
+   **macOS (Terminal, zsh or bash):**
+
+   Install Python 3.12 first if it is missing, either from [python.org](https://www.python.org/downloads/macos/) Then:
+
+   ```bash
+   python3.12 --version
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install --upgrade pip
+   python -m pip install -r requirements.txt
+   python -m ipykernel install --user --name data-science-final-project --display-name "Python (Data Science Final Project)"
+   ```
+
+   The project runs completely on CPU; no GPU or special PyTorch build is needed. If installation fails because a pinned version has no build for your macOS or Python version, try Python 3.12 or check that package's release notes. 
 
 2. In VS Code, install the Python and Jupyter extensions, open the project folder, and select **Python (Data Science Final Project)** as the notebook kernel. If using another environment, such as Conda, install the requirements and `ipykernel` in that environment and select its kernel instead.
 3. Check the selected kernel by running this in a notebook cell:
